@@ -1,0 +1,10 @@
+flask
+tensorflow
+opencv-python-headless
+numpy
+faiss-cpu
+Pillow
+rembg
+werkzeug
+tqdm
+scikit-image

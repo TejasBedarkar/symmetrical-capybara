@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signature Piece Finder</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            color: #e6d6b3;
+            min-height: 100vh;
+            padding: 20px;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(120, 90, 40, 0.03) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(120, 90, 40, 0.03) 0%, transparent 20%);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 3.4em;
+            font-weight: 400;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #d4af37, #f9e076, #d4af37);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+        }
+
+        h1 p {
+            margin: 0;
+            padding: 0;
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            color: #b8a988;
+            letter-spacing: 1px;
+            font-weight: 300;
+        }
+
+        .divider {
+            height: 1px;
+            background: linear-gradient(to right, transparent, #d4af37, transparent);
+            margin: 20px auto;
+            width: 80%;
+        }
+
+        .upload-section {
+            background: rgba(20, 20, 20, 0.8);
+            border-radius: 16px;
+            padding: 50px 40px;
+            margin-bottom: 40px;
+            text-align: center;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(to right, transparent, #d4af37, transparent);
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(212, 175, 55, 0.4);
+            border-radius: 12px;
+            padding: 70px 30px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            background: rgba(15, 15, 15, 0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area:hover {
+            border-color: #d4af37;
+            background: rgba(25, 25, 25, 0.6);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.2);
+        }
+
+        .upload-area.dragover {
+            border-color: #d4af37;
+            background: rgba(30, 30, 30, 0.7);
+            transform: scale(1.01);
+        }
+
+        .upload-icon {
+            font-size: 70px;
+            margin-bottom: 25px;
+            color: #d4af37;
+            text-shadow: 0 0 15px rgba(212, 175, 55, 0.5);
+        }
+
+        .upload-text {
+            font-size: 20px;
+            color: #e6d6b3;
+            margin-bottom: 10px;
+            font-weight: 300;
+            letter-spacing: 0.5px;
+        }
+
+        .upload-subtext {
+            font-size: 16px;
+            color: #b8a988;
+            margin-bottom: 10px;
+        }
+
+        .file-info {
+            color: #d4af37;
+            font-weight: 500;
+            margin-top: 20px;
+            font-size: 17px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .search-btn {
+            background: linear-gradient(135deg, #d4af37 0%, #f9e076 100%);
+            color: #1a1a1a;
+            border: none;
+            padding: 18px 60px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 30px;
+            transition: all 0.4s ease;
+            box-shadow: 0 5px 20px rgba(212, 175, 55, 0.4);
+            font-weight: 600;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .search-btn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.6);
+        }
+
+        .search-btn:active {
+            transform: translateY(0);
+        }
+
+        .search-btn:disabled {
+            background: #3a3a3a;
+            color: #7a7a7a;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 40px 0;
+        }
+
+        .spinner {
+            border: 4px solid rgba(212, 175, 55, 0.2);
+            border-top: 4px solid #d4af37;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1.2s linear infinite;
+            margin: 0 auto 25px;
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #d4af37;
+            font-size: 18px;
+            letter-spacing: 1px;
+        }
+
+        .results-section {
+            display: none;
+        }
+
+        .query-container {
+            background: rgba(20, 20, 20, 0.8);
+            border-radius: 16px;
+            padding: 40px;
+            margin-bottom: 40px;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .query-title {
+            font-size: 28px;
+            color: #d4af37;
+            margin-bottom: 25px;
+            text-align: center;
+            font-weight: 400;
+            letter-spacing: 1.5px;
+            position: relative;
+            display: inline-block;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .query-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 25%;
+            width: 50%;
+            height: 1px;
+            background: linear-gradient(to right, transparent, #d4af37, transparent);
+        }
+
+        .query-image {
+            max-width: 450px;
+            margin: 0 auto;
+            display: block;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .search-info {
+            text-align: center;
+            margin-top: 20px;
+            color: #b8a988;
+            font-size: 16px;
+            letter-spacing: 0.5px;
+        }
+
+        .results-container {
+            background: rgba(20, 20, 20, 0.8);
+            border-radius: 16px;
+            padding: 40px;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .results-title {
+            font-size: 28px;
+            color: #d4af37;
+            margin-bottom: 35px;
+            text-align: center;
+            font-weight: 400;
+            letter-spacing: 1.5px;
+            position: relative;
+        }
+
+        .results-title::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 35%;
+            width: 30%;
+            height: 1px;
+            background: linear-gradient(to right, transparent, #d4af37, transparent);
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .result-item {
+            background: rgba(15, 15, 15, 0.7);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.4s ease;
+            cursor: pointer;
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(to right, transparent, #d4af37, transparent);
+        }
+
+        .result-item:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(212, 175, 55, 0.2);
+            border-color: rgba(212, 175, 55, 0.3);
+        }
+
+        .result-image {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+        }
+
+        .result-info {
+            text-align: center;
+        }
+
+        .match-number {
+            font-weight: 500;
+            color: #d4af37;
+            font-size: 16px;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .similarity-score {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 8px 0;
+        }
+
+        .score-high {
+            color: #d4af37;
+            text-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+        }
+
+        .score-medium {
+            color: #e6c158;
+        }
+
+        .score-low {
+            color: #b8942c;
+        }
+
+        .score-value {
+            font-size: 14px;
+            color: #b8a988;
+        }
+
+        .error-message {
+            background: rgba(120, 30, 30, 0.3);
+            color: #e6a5a5;
+            padding: 18px;
+            border-radius: 10px;
+            margin-top: 25px;
+            display: none;
+            border: 1px solid rgba(200, 80, 80, 0.3);
+            text-align: center;
+        }
+
+        .new-search-btn {
+            background: transparent;
+            color: #d4af37;
+            border: 1px solid #d4af37;
+            padding: 15px 45px;
+            font-size: 16px;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 40px auto 0;
+            display: block;
+            transition: all 0.4s ease;
+            letter-spacing: 1px;
+            font-weight: 500;
+        }
+
+        .new-search-btn:hover {
+            background: rgba(212, 175, 55, 0.1);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            color: #7a6c4f;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+        }
+
+        .premium-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #d4af37 0%, #f9e076 100%);
+            color: #1a1a1a;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5em;
+            }
+            
+            .upload-area {
+                padding: 50px 20px;
+            }
+            
+            .results-grid {
+                grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><p>SIGNATURE PIECE FINDER</p></h1>
+            <div class="subtitle">Discover Exquisite Pieces Through Visual Search</div>
+            <div class="divider"></div>
+        </div>
+
+        <div class="premium-badge">AI POWERED</div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon"><i class="fas fa-gem"></i></div>
+                <div class="upload-text">Upload Your Jewelry Image</div>
+                <div class="upload-subtext">Drag & drop or click to browse</div>
+                <input type="file" id="fileInput" accept="image/*">
+                <div class="file-info" id="fileInfo"></div>
+            </div>
+            <button class="search-btn" id="searchBtn" disabled><i class="fas fa-search"></i> FIND SIMILAR JEWELRY</button>
+            <div class="error-message" id="errorMessage"></div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p class="loading-text">Searching Our Premium Collection...</p>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <div class="query-container">
+                <h2 class="query-title">YOUR QUERY IMAGE</h2>
+                <img id="queryImage" class="query-image" alt="Query">
+                <div class="search-info" id="searchInfo"></div>
+            </div>
+
+            <div class="results-container">
+                <h2 class="results-title">SIMILAR LUXURY PIECES</h2>
+                <div class="results-grid" id="resultsGrid"></div>
+            </div>
+
+            <button class="new-search-btn" id="newSearchBtn"><i class="fas fa-sync-alt"></i> NEW SEARCH</button>
+        </div>
+
+        <div class="footer">
+            &copy; 2024 Signature Piece Finder | Premium AI Visual Search Technology
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const searchBtn = document.getElementById('searchBtn');
+        const loading = document.getElementById('loading');
+        const resultsSection = document.getElementById('resultsSection');
+        const errorMessage = document.getElementById('errorMessage');
+        const newSearchBtn = document.getElementById('newSearchBtn');
+
+        let selectedFile = null;
+
+        // Click to upload
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // File selection
+        fileInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFile(e.dataTransfer.files[0]);
+        });
+
+        function handleFile(file) {
+            if (file && file.type.startsWith('image/')) {
+                selectedFile = file;
+                fileInfo.textContent = `✓ Selected: ${file.name}`;
+                searchBtn.disabled = false;
+                errorMessage.style.display = 'none';
+            } else {
+                fileInfo.textContent = '✗ Please select a valid image file';
+                searchBtn.disabled = true;
+            }
+        }
+
+        // Search button - Connect to Flask backend
+        searchBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            loading.style.display = 'block';
+            resultsSection.style.display = 'none';
+            errorMessage.style.display = 'none';
+            searchBtn.disabled = true;
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    displayResults(data);
+                } else {
+                    showError(data.error || 'An error occurred during search');
+                }
+            } catch (error) {
+                showError('Failed to connect to server. Please ensure Flask is running.');
+                console.error('Error:', error);
+            } finally {
+                loading.style.display = 'none';
+                searchBtn.disabled = false;
+            }
+        });
+
+        function displayResults(data) {
+            document.getElementById('queryImage').src = data.query_image;
+            document.getElementById('searchInfo').textContent = 
+                `Search completed in ${data.search_time}s | Found ${data.results.length} premium matches`;
+
+            const resultsGrid = document.getElementById('resultsGrid');
+            resultsGrid.innerHTML = '';
+
+            data.results.forEach((result, index) => {
+                const scoreClass = result.similarity > 70 ? 'score-high' : 
+                                  result.similarity > 50 ? 'score-medium' : 'score-low';
+
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                item.innerHTML = `
+                    <img src="${result.image_url}" class="result-image" alt="Match ${index + 1}" onerror="this.src='https://via.placeholder.com/250?text=Image+Not+Found'">
+                    <div class="result-info">
+                        <div class="match-number">MATCH #${index + 1}</div>
+                        <div class="similarity-score ${scoreClass}">${result.similarity}%</div>
+                        <div class="score-value">Confidence: ${result.score}</div>
+                    </div>
+                `;
+                resultsGrid.appendChild(item);
+            });
+
+            resultsSection.style.display = 'block';
+            window.scrollTo({ top: document.getElementById('resultsSection').offsetTop - 50, behavior: 'smooth' });
+        }
+
+        function showError(message) {
+            errorMessage.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
+            errorMessage.style.display = 'block';
+        }
+
+        newSearchBtn.addEventListener('click', () => {
+            resultsSection.style.display = 'none';
+            fileInfo.textContent = '';
+            fileInput.value = '';
+            selectedFile = null;
+            searchBtn.disabled = true;
+            errorMessage.style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    </script>
+</body>
+</html>
